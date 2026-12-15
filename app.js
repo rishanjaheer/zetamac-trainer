@@ -10,7 +10,7 @@ let duration = FINAL_SECONDS;    // chosen training length
 
 // Chaser: during a final run, restart as soon as you fall behind your target pace.
 const CHASER_KEY = 'zt-chaser-v1';
-const CHASER_GRACE_MS = 10000; // no restarts in the first 10 seconds
+const CHASER_GRACE_MS = 30000; // no restarts in the first 30 seconds
 const chaser = { on: false, target: 50, ...JSON.parse(localStorage.getItem(CHASER_KEY) || '{}') };
 const saveChaser = () => localStorage.setItem(CHASER_KEY, JSON.stringify(chaser));
 $('chaser-toggle').setAttribute('aria-pressed', chaser.on);
