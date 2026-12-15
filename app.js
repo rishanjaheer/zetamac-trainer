@@ -21,6 +21,8 @@ function renderHome() {
     ? `Best: ${Runs.best()} · Last: ${runs.slice(-5).map((r) => r.score).join(', ')}`
     : 'No runs yet';
 
+  renderOverall();
+
   const slow = Stats.slowest(5);
   $('weak').innerHTML = slow.length
     ? `<h2>Your slowest question types</h2>
@@ -34,6 +36,57 @@ function renderHome() {
     };
   }
   show('home');
+}
+
+const tile = (val, lbl) => `<div class="tile"><div class="val">${val}</div><div class="lbl">${lbl}</div></div>`;
+const avg = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+
+function renderOverall() {
+  const finals = Runs.final();
+  const trainings = Runs.training();
+  const ops = opAverageTimes();
+  if (!finals.length && !trainings.length && !Object.keys(ops).length) { $('overall').innerHTML = ''; return; }
+
+  let html = '<h2>Overall stats</h2>';
+
+  if (finals.length) {
+    const scores = finals.map((r) => r.score);
+    const recent = scores.slice(-20);
+    const max = Math.max(...recent, 1);
+    html += `
+      <h3>Final runs</h3>
+      <div class="tiles">
+        ${tile(finals.length, 'Runs')}
+        ${tile(avg(scores).toFixed(1), 'Average score')}
+        ${tile(Math.max(...scores), 'Best')}
+        ${tile(avg(scores.slice(-10)).toFixed(1), 'Average of last 10')}
+      </div>
+      <p class="muted">Last ${recent.length} scores, oldest to newest</p>
+      <div class="spark">${recent.map((s) => `<div style="height:${(s / max) * 100}%" title="${s}"></div>`).join('')}</div>`;
+  }
+
+  if (trainings.length) {
+    const minutes = trainings.reduce((s, r) => s + r.seconds, 0) / 60;
+    const correct = trainings.reduce((s, r) => s + r.score, 0);
+    html += `
+      <h3>Training</h3>
+      <div class="tiles">
+        ${tile(trainings.length, 'Sessions')}
+        ${tile(Math.round(minutes) + ' min', 'Total time')}
+        ${tile(correct, 'Questions answered')}
+        ${tile((correct / minutes).toFixed(1), 'Correct per minute')}
+      </div>`;
+  }
+
+  if (Object.keys(ops).length) {
+    html += `
+      <h3>Average time per answer (weighted toward recent answers)</h3>
+      <div class="tiles">
+        ${OPS.map((op) => tile(ops[op] ? fmtSec(ops[op].avg) : '–', `${OP_NAME[op]} (${ops[op] ? ops[op].n : 0} answered)`)).join('')}
+      </div>`;
+  }
+
+  $('overall').innerHTML = html;
 }
 
 $('duration').oninput = (e) => { $('dur-label').textContent = fmtTime(Number(e.target.value)); };
