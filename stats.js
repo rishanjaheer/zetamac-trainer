@@ -49,7 +49,7 @@ const Runs = {
     runs.push({ ...entry, at: Date.now() });
     localStorage.setItem(RUNS_KEY, JSON.stringify(runs));
   },
-  best() { return this.final().reduce((m, r) => Math.max(m, r.score), 0); },
+  best(finals = this.final()) { return finals.reduce((m, r) => Math.max(m, r.score), 0); },
 };
 
 // Average answer time per operation, weighted by how many answers each type has.
