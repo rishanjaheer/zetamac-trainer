@@ -8,6 +8,33 @@ const CHART_RUNS = 24; // how many recent final runs the chart shows
 let game = null;                 // the current session
 let duration = FINAL_SECONDS;    // chosen training length
 
+// Chaser: during a final run, restart as soon as you fall behind your target pace.
+const CHASER_KEY = 'zt-chaser-v1';
+const CHASER_GRACE_MS = 10000; // no restarts in the first 10 seconds
+const chaser = { on: false, target: 50, ...JSON.parse(localStorage.getItem(CHASER_KEY) || '{}') };
+const saveChaser = () => localStorage.setItem(CHASER_KEY, JSON.stringify(chaser));
+$('chaser-toggle').setAttribute('aria-pressed', chaser.on);
+$('chaser-target').value = chaser.target;
+$('chaser-toggle').onclick = () => {
+  chaser.on = !chaser.on;
+  $('chaser-toggle').setAttribute('aria-pressed', chaser.on);
+  saveChaser();
+};
+$('chaser-target').onchange = (e) => {
+  chaser.target = Math.min(200, Math.max(1, Math.round(Number(e.target.value)) || 50));
+  e.target.value = chaser.target;
+  saveChaser();
+};
+
+// Correct answers you need by now to stay on pace for the target (one answer of slack).
+function chaserBehind() {
+  if (!game.chaser) return false;
+  const elapsed = game.seconds * 1000 - (game.endAt - performance.now());
+  if (elapsed < CHASER_GRACE_MS) return false;
+  const needed = Math.floor(chaser.target * elapsed / (game.seconds * 1000)) - 1;
+  return game.score < needed;
+}
+
 function show(screen) {
   for (const id of ['home', 'game', 'results']) $(id).classList.toggle('hidden', id !== screen);
   window.scrollTo(0, 0);
@@ -134,6 +161,7 @@ function start(mode) {
   game = {
     mode, ops, seconds,
     trainer: mode === 'training' ? new Trainer(ops) : null,
+    chaser: mode === 'final' && chaser.on,
     score: 0,
     skips: 0,
     endAt: performance.now() + seconds * 1000,
@@ -146,6 +174,8 @@ function start(mode) {
   $('time').textContent = fmtTime(seconds);
   $('mode-label').textContent = mode === 'final' ? 'Final run' : 'Training';
   $('hint').textContent = mode === 'training' ? 'Tab to skip · Esc to quit' : 'Esc to quit';
+  $('pace').hidden = !game.chaser;
+  $('pace').textContent = `Target ${chaser.target}`;
   show('game');
   nextQuestion();
   $('answer').focus();
@@ -176,7 +206,18 @@ function tick() {
   const leftMs = Math.max(0, game.endAt - performance.now());
   $('time').textContent = fmtTime(Math.ceil(leftMs / 1000));
   $('timefill').style.transform = `scaleX(${leftMs / (game.seconds * 1000)})`;
-  if (leftMs <= 0) end(true);
+  if (leftMs <= 0) return end(true);
+  if (chaserBehind()) restart(`Fell behind pace for ${chaser.target}. Restarted.`);
+}
+
+// Throw away the current run (nothing is saved) and start a fresh one.
+function restart(message) {
+  clearInterval(game.timer);
+  start(game.mode);
+  $('notice').textContent = message || '';
+  $('notice').hidden = !message;
+  clearTimeout(restart.hideTimer);
+  restart.hideTimer = setTimeout(() => { $('notice').hidden = true; }, 2500);
 }
 
 function end(completed) {
@@ -238,6 +279,7 @@ function renderResults() {
   $('again').focus(); // Enter starts another run
 }
 
+$('restart').onclick = () => restart();
 $('start-final').onclick = () => start('final');
 $('start-training').onclick = () => start('training');
 $('again').onclick = () => start(game.mode);

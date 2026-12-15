@@ -27,6 +27,11 @@
           <div class="figure">2:00</div>
           <p class="muted">Standard Zetamac settings. + − × ÷, numbers up to 100.</p>
           <p id="final-recent" class="final-recent"></p>
+          <div class="chaser">
+            <button type="button" id="chaser-toggle" class="switch" aria-pressed="false">Chaser</button>
+            <label class="target">Target <input id="chaser-target" type="number" min="1" max="200" inputmode="numeric"></label>
+          </div>
+          <p class="muted small">With Chaser on, the run restarts as soon as you fall behind the pace for your target.</p>
           <button id="start-final" class="primary">Start final run</button>
         </section>
 
@@ -56,6 +61,7 @@
     <header class="bar">
       <span id="mode-label" class="muted"></span>
       <span class="game-stats">
+        <span id="pace" class="muted" hidden></span>
         <span><strong id="score">0</strong> <span class="muted">correct</span></span>
         <strong id="time" class="clock">2:00</strong>
       </span>
@@ -65,7 +71,11 @@
       <div id="problem" class="problem" aria-live="polite"></div>
       <input id="answer" class="answer" type="text" inputmode="numeric" autocomplete="off" aria-label="Your answer">
     </div>
-    <p id="hint" class="hint"></p>
+    <p id="notice" class="notice" hidden></p>
+    <footer class="game-foot">
+      <span id="hint"></span>
+      <button type="button" id="restart" class="secondary small-btn">Run it again</button>
+    </footer>
   </div>
 
   <!-- Results -->
