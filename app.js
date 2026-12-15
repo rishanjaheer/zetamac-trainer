@@ -8,7 +8,7 @@ const CHART_RUNS = 24; // how many recent final runs the chart shows
 let game = null;                 // the current session
 let duration = FINAL_SECONDS;    // chosen training length
 
-// Chaser: during a final run, restart as soon as you fall behind your target pace.
+// Chaser: during a final run, restart when you fall behind your target pace.
 const CHASER_KEY = 'zt-chaser-v1';
 const CHASER_GRACE_MS = 30000; // no restarts in the first 30 seconds
 const chaser = { on: false, target: 50, ...JSON.parse(localStorage.getItem(CHASER_KEY) || '{}') };
@@ -26,13 +26,16 @@ $('chaser-target').onchange = (e) => {
   saveChaser();
 };
 
-// Correct answers you need by now to stay on pace for the target (one answer of slack).
+// Behind if your current pace projects a final score more than CHASER_BUFFER below the target.
+// Example: target 70, buffer 5 -> a pace of 65 or better keeps the run going.
+const CHASER_BUFFER = 5;
 function chaserBehind() {
   if (!game.chaser) return false;
-  const elapsed = game.seconds * 1000 - (game.endAt - performance.now());
+  const total = game.seconds * 1000;
+  const elapsed = total - (game.endAt - performance.now());
   if (elapsed < CHASER_GRACE_MS) return false;
-  const needed = Math.floor(chaser.target * elapsed / (game.seconds * 1000)) - 1;
-  return game.score < needed;
+  const projected = game.score * total / elapsed;
+  return projected < chaser.target - CHASER_BUFFER;
 }
 
 function show(screen) {
