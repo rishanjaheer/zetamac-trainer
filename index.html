@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zetamac Trainer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <!-- Home -->
+    <section id="home" class="screen">
+      <h1>Zetamac Trainer</h1>
+      <p class="sub">Mental math speed practice</p>
+
+      <div class="cards">
+        <div class="card">
+          <h2>Final Run</h2>
+          <p class="muted">120 seconds · + − × ÷ · standard ranges</p>
+          <p id="best" class="muted"></p>
+          <button id="start-final" class="primary">Start final run</button>
+        </div>
+
+        <div class="card">
+          <h2>Training</h2>
+          <p class="muted">Unlimited questions. Question types you're slow on come up more often.</p>
+
+          <label class="field">
+            Duration: <strong id="dur-label">2:00</strong>
+            <input id="duration" type="range" min="120" max="300" step="30" value="120">
+          </label>
+
+          <div class="field ops">
+            <label><input type="checkbox" value="add" checked> +</label>
+            <label><input type="checkbox" value="sub" checked> −</label>
+            <label><input type="checkbox" value="mul" checked> ×</label>
+            <label><input type="checkbox" value="div" checked> ÷</label>
+          </div>
+
+          <button id="start-training" class="primary">Start training</button>
+        </div>
+      </div>
+
+      <div id="weak" class="card weak"></div>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="screen hidden">
+      <div class="topbar">
+        <span>Score: <strong id="score">0</strong></span>
+        <span id="mode-label" class="muted"></span>
+        <span>Seconds left: <strong id="time">120</strong></span>
+      </div>
+      <div id="problem" class="problem"></div>
+      <input id="answer" class="answer" type="text" inputmode="numeric" autocomplete="off">
+      <p id="hint" class="muted hint"></p>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="screen hidden">
+      <h2 id="res-title"></h2>
+      <div id="res-score" class="big"></div>
+      <p id="res-note" class="muted"></p>
+      <div id="res-table"></div>
+      <div class="buttons">
+        <button id="again" class="primary">Go again</button>
+        <button id="home-btn">Home</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="questions.js"></script>
+  <script src="stats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
