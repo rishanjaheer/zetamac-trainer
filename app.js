@@ -261,6 +261,7 @@ $('answer').addEventListener('input', (e) => {
 
 $('answer').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') end(false);
+  if (e.key === 'Enter') { e.preventDefault(); restart(); } // answers submit on their own, so Enter is free
   if (e.key === 'Tab' && game.mode === 'training' && !game.paused) { e.preventDefault(); finishQuestion(true); }
 });
 

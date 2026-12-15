@@ -142,6 +142,7 @@ button:focus-visible, .answer:focus-visible { outline: 2px solid var(--accent); 
 .answer:focus { outline: none; background: var(--raised); }
 .game-foot { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 0 24px 40px; color: var(--faint); font-size: 15px; }
 .small-btn { height: 40px; padding: 0 18px; font-size: 15px; }
+.key { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: var(--ground); color: var(--faint); font-size: 13px; }
 .notice { position: fixed; top: 88px; left: 50%; transform: translateX(-50%); color: var(--accent); font-weight: 600; }
 #pace { font-size: 17px; }
 
