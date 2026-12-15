@@ -16,7 +16,7 @@ const fmtSec = (ms) => (ms / 1000).toFixed(1) + 's';
 // ---------- Home ----------
 
 function renderHome() {
-  const runs = Runs.all();
+  const runs = Runs.final();
   $('best').textContent = runs.length
     ? `Best: ${Runs.best()} · Last: ${runs.slice(-5).map((r) => r.score).join(', ')}`
     : 'No runs yet';
@@ -101,7 +101,8 @@ function tick() {
 function end(completed) {
   clearInterval(game.timer);
   if (!completed) { renderHome(); return; }
-  if (game.mode === 'final') Runs.add(game.score);
+  if (game.mode === 'final') Runs.add({ mode: 'final', score: game.score });
+  else Runs.add({ mode: 'training', score: game.score, seconds: game.seconds, skips: game.skips, ops: game.ops });
   renderResults();
 }
 

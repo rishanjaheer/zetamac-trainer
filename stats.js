@@ -34,15 +34,37 @@ const Stats = {
   },
 };
 
+// History of every completed session.
+// Final runs: { mode: 'final', score, at }
+// Training:   { mode: 'training', score, seconds, skips, ops, at }
 const Runs = {
-  all() { return JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); },
-  add(score) {
+  all() {
+    // Older saved entries have no mode; they were all final runs.
+    return JSON.parse(localStorage.getItem(RUNS_KEY) || '[]').map((r) => ({ mode: 'final', ...r }));
+  },
+  final() { return this.all().filter((r) => r.mode === 'final'); },
+  training() { return this.all().filter((r) => r.mode === 'training'); },
+  add(entry) {
     const runs = this.all();
-    runs.push({ score, at: Date.now() });
+    runs.push({ ...entry, at: Date.now() });
     localStorage.setItem(RUNS_KEY, JSON.stringify(runs));
   },
-  best() { return this.all().reduce((m, r) => Math.max(m, r.score), 0); },
+  best() { return this.final().reduce((m, r) => Math.max(m, r.score), 0); },
 };
+
+// Average answer time per operation, weighted by how many answers each type has.
+function opAverageTimes() {
+  const out = {};
+  for (const op of OPS) {
+    let total = 0, n = 0;
+    for (const b of bucketsFor(op)) {
+      const s = Stats.get(b);
+      if (s) { total += s.ema * s.n; n += s.n; }
+    }
+    if (n) out[op] = { avg: total / n, n };
+  }
+  return out;
+}
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
