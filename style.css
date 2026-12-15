@@ -126,7 +126,7 @@ button:focus-visible, .answer:focus-visible { outline: 2px solid var(--accent); 
 .clock { font-size: 28px; font-weight: 700; min-width: 72px; text-align: right; }
 .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 10vh; }
 .repeat { color: var(--accent); font-weight: 600; font-size: 16px; margin-bottom: 8px; }
-.problem { font-size: clamp(64px, 11vw, 128px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.problem { font-size: clamp(48px, 8vw, 96px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
 .answer {
   margin-top: 40px; width: 320px; max-width: 80vw; height: 88px;
   font: 600 48px "Manrope", system-ui, sans-serif; font-variant-numeric: tabular-nums;
