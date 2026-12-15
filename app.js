@@ -207,21 +207,43 @@ function tick() {
   $('time').textContent = fmtTime(Math.ceil(leftMs / 1000));
   $('timefill').style.transform = `scaleX(${leftMs / (game.seconds * 1000)})`;
   if (leftMs <= 0) return end(true);
-  if (chaserBehind()) restart(`Fell behind pace for ${chaser.target}. Restarted.`);
+  if (chaserBehind()) chaserCountdown();
+}
+
+// Fell behind: stop the run and count down before starting a fresh one.
+const COUNTDOWN_SECONDS = 5;
+function chaserCountdown() {
+  clearInterval(game.timer);
+  game.paused = true;
+  $('answer').value = '';
+  $('repeat').hidden = true;
+  $('notice').textContent = `Fell behind pace for ${chaser.target}`;
+  $('notice').hidden = false;
+  let left = COUNTDOWN_SECONDS;
+  const show = () => { $('problem').textContent = `Restarting in ${left}`; };
+  show();
+  game.countdown = setInterval(() => {
+    left -= 1;
+    if (left > 0) show();
+    else restart();
+  }, 1000);
 }
 
 // Throw away the current run (nothing is saved) and start a fresh one.
-function restart(message) {
-  clearInterval(game.timer);
+function restart() {
+  stopTimers();
+  $('notice').hidden = true;
   start(game.mode);
-  $('notice').textContent = message || '';
-  $('notice').hidden = !message;
-  clearTimeout(restart.hideTimer);
-  restart.hideTimer = setTimeout(() => { $('notice').hidden = true; }, 2500);
+}
+
+function stopTimers() {
+  clearInterval(game.timer);
+  clearInterval(game.countdown);
 }
 
 function end(completed) {
-  clearInterval(game.timer);
+  stopTimers();
+  $('notice').hidden = true;
   if (!completed) { renderHome(); return; }
   if (game.mode === 'final') Runs.add({ mode: 'final', score: game.score });
   else Runs.add({ mode: 'training', score: game.score, seconds: game.seconds, skips: game.skips, ops: game.ops });
@@ -229,13 +251,14 @@ function end(completed) {
 }
 
 $('answer').addEventListener('input', (e) => {
+  if (game.paused) { e.target.value = ''; return; } // ignore typing during the countdown
   const v = e.target.value.trim();
   if (v !== '' && Number(v) === game.q.answer) finishQuestion(false);
 });
 
 $('answer').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') end(false);
-  if (e.key === 'Tab' && game.mode === 'training') { e.preventDefault(); finishQuestion(true); }
+  if (e.key === 'Tab' && game.mode === 'training' && !game.paused) { e.preventDefault(); finishQuestion(true); }
 });
 
 // ---------- Results ----------
