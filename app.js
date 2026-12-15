@@ -1,105 +1,134 @@
 // UI and game loop for both modes.
 
 const $ = (id) => document.getElementById(id);
-const ALL_OPS = ['add', 'sub', 'mul', 'div'];
 const FINAL_SECONDS = 120;
+const DURATIONS = [120, 150, 180, 210, 240, 270, 300];
+const CHART_RUNS = 24; // how many recent final runs the chart shows
 
-let game = null; // the current session
+let game = null;                 // the current session
+let duration = FINAL_SECONDS;    // chosen training length
 
 function show(screen) {
   for (const id of ['home', 'game', 'results']) $(id).classList.toggle('hidden', id !== screen);
+  window.scrollTo(0, 0);
 }
 
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const fmtSec = (ms) => (ms / 1000).toFixed(1) + 's';
+const pressed = (group) => [...group.querySelectorAll('[aria-pressed="true"]')];
 
 // ---------- Home ----------
 
+// Training controls: duration segments and operation toggles.
+$('durations').innerHTML = DURATIONS
+  .map((s) => `<button type="button" data-s="${s}" aria-pressed="${s === duration}">${fmtTime(s)}</button>`)
+  .join('');
+$('durations').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  duration = Number(b.dataset.s);
+  $('dur-label').textContent = fmtTime(duration);
+  for (const x of $('durations').children) x.setAttribute('aria-pressed', x === b);
+};
+$('ops').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const on = b.getAttribute('aria-pressed') === 'true';
+  if (on && pressed($('ops')).length === 1) return; // keep at least one operation
+  b.setAttribute('aria-pressed', !on);
+};
+
 function renderHome() {
-  const runs = Runs.final();
-  $('best').textContent = runs.length
-    ? `Best: ${Runs.best()} · Last: ${runs.slice(-5).map((r) => r.score).join(', ')}`
-    : 'No runs yet';
-
-  renderOverall();
-
-  const slow = Stats.slowest(5);
-  $('weak').innerHTML = slow.length
-    ? `<h2>Your slowest question types</h2>
-       <p class="muted">Average time per answer, from all of your sessions. Training mode asks these more often.</p>
-       <ol>${slow.map(([b, s]) => `<li>${bucketLabel(b)}: ${fmtSec(s.ema)}</li>`).join('')}</ol>
-       <button id="reset" class="link">Reset saved stats</button>`
-    : '';
-  if (slow.length) {
-    $('reset').onclick = () => {
-      if (confirm('Clear all saved timing stats?')) { Stats.reset(); renderHome(); }
-    };
-  }
+  const finals = Runs.final();
+  const trainings = Runs.training();
+  $('final-recent').textContent = finals.length
+    ? `Best ${Runs.best(finals)} · Last run ${finals[finals.length - 1].score}`
+    : 'No runs yet.';
+  renderProgress(finals, trainings);
   show('home');
 }
 
-const tile = (val, lbl) => `<div class="tile"><div class="val">${val}</div><div class="lbl">${lbl}</div></div>`;
-const avg = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+const figure = (val, lbl) => `<div><div class="val">${val}</div><div class="lbl">${lbl}</div></div>`;
 
-function renderOverall() {
-  const finals = Runs.final();
-  const trainings = Runs.training();
+function barRows(items, hotCount) {
+  const max = Math.max(...items.map((i) => i.ms));
+  return `<div class="rows">${items.map((i, idx) => `
+    <div class="row${idx < hotCount ? ' hot' : ''}">
+      <span class="name">${i.name}</span><span class="val">${fmtSec(i.ms)}</span>
+      <div class="track"><div style="width:${(i.ms / max) * 100}%"></div></div>
+    </div>`).join('')}</div>`;
+}
+
+function trainingSummary(trainings) {
+  const minutes = trainings.reduce((s, r) => s + r.seconds, 0) / 60;
+  const correct = trainings.reduce((s, r) => s + r.score, 0);
+  const sessions = `${trainings.length} session${trainings.length > 1 ? 's' : ''}`;
+  return `<p class="foot">Training: ${sessions}, ${Math.round(minutes)} min, ${correct} answered, ${(correct / minutes).toFixed(1)} per minute.</p>`;
+}
+
+function renderProgress(finals, trainings) {
   const ops = opAverageTimes();
-  if (!finals.length && !trainings.length && !Object.keys(ops).length) { $('overall').innerHTML = ''; return; }
+  const slow = Stats.slowest(5);
 
-  let html = '<h2>Overall stats</h2>';
+  let html = '<h2>Your progress</h2>';
+
+  if (!finals.length && !trainings.length && !slow.length) {
+    $('progress').innerHTML = html + '<div class="panel wide"><p class="empty">Your scores and slowest question types show up here after your first run.</p></div>';
+    return;
+  }
 
   if (finals.length) {
     const scores = finals.map((r) => r.score);
-    const recent = scores.slice(-20);
+    const recent = scores.slice(-CHART_RUNS);
     const max = Math.max(...recent, 1);
     html += `
-      <h3>Final runs</h3>
-      <div class="tiles">
-        ${tile(finals.length, 'Runs')}
-        ${tile(avg(scores).toFixed(1), 'Average score')}
-        ${tile(Math.max(...scores), 'Best')}
-        ${tile(avg(scores.slice(-10)).toFixed(1), 'Average of last 10')}
-      </div>
-      <p class="muted">Last ${recent.length} scores, oldest to newest</p>
-      <div class="spark">${recent.map((s) => `<div style="height:${(s / max) * 100}%" title="${s}"></div>`).join('')}</div>`;
-  }
-
-  if (trainings.length) {
-    const minutes = trainings.reduce((s, r) => s + r.seconds, 0) / 60;
-    const correct = trainings.reduce((s, r) => s + r.score, 0);
-    html += `
-      <h3>Training</h3>
-      <div class="tiles">
-        ${tile(trainings.length, 'Sessions')}
-        ${tile(Math.round(minutes) + ' min', 'Total time')}
-        ${tile(correct, 'Questions answered')}
-        ${tile((correct / minutes).toFixed(1), 'Correct per minute')}
+      <div class="panel wide">
+        <h3>Final runs</h3>
+        <div class="figures">
+          ${figure(Math.max(...scores), 'Best')}
+          ${figure(mean(scores).toFixed(1), 'Average')}
+          ${figure(mean(scores.slice(-10)).toFixed(1), 'Average of last 10')}
+          ${figure(finals.length, 'Runs')}
+        </div>
+        <div class="chart" style="grid-template-columns: repeat(${CHART_RUNS}, 1fr)">${recent.map((s, i) =>
+          `<div class="${i === recent.length - 1 ? 'latest' : ''}" style="height:${(s / max) * 100}%" title="${s}"></div>`).join('')}</div>
+        <p class="chart-note">Last ${recent.length} scores, oldest to newest. Latest in amber.</p>
       </div>`;
   }
 
-  if (Object.keys(ops).length) {
+  const opItems = OPS.filter((op) => ops[op])
+    .map((op) => ({ name: OP_NAME[op], ms: ops[op].avg }))
+    .sort((a, b) => b.ms - a.ms);
+  if (opItems.length) {
+    const summary = trainings.length ? trainingSummary(trainings) : '';
+    html += `<div class="panel"><h3>Time per answer</h3>${barRows(opItems, 1)}${summary}</div>`;
+  }
+
+  if (slow.length) {
     html += `
-      <h3>Average time per answer (weighted toward recent answers)</h3>
-      <div class="tiles">
-        ${OPS.map((op) => tile(ops[op] ? fmtSec(ops[op].avg) : '–', `${OP_NAME[op]} (${ops[op] ? ops[op].n : 0} answered)`)).join('')}
+      <div class="panel">
+        <h3>Slowest question types</h3>
+        ${barRows(slow.map(([b, s]) => ({ name: bucketLabel(b), ms: s.ema })), 3)}
+        <button id="reset" class="link" type="button">Reset saved stats</button>
       </div>`;
   }
 
-  $('overall').innerHTML = html;
+  $('progress').innerHTML = html;
+  if (slow.length) {
+    $('reset').onclick = () => {
+      if (confirm('Clear all saved timing stats? Your run history is kept.')) { Stats.reset(); renderHome(); }
+    };
+  }
 }
-
-$('duration').oninput = (e) => { $('dur-label').textContent = fmtTime(Number(e.target.value)); };
 
 // ---------- Game ----------
 
 function start(mode) {
-  let ops = ALL_OPS;
+  let ops = OPS;
   let seconds = FINAL_SECONDS;
   if (mode === 'training') {
-    ops = [...document.querySelectorAll('.ops input:checked')].map((el) => el.value);
-    if (!ops.length) { alert('Pick at least one operation.'); return; }
-    seconds = Number($('duration').value);
+    ops = pressed($('ops')).map((b) => b.dataset.op);
+    seconds = duration;
   }
 
   game = {
@@ -114,11 +143,9 @@ function start(mode) {
   };
 
   $('score').textContent = '0';
-  $('time').textContent = seconds;
+  $('time').textContent = fmtTime(seconds);
   $('mode-label').textContent = mode === 'final' ? 'Final run' : 'Training';
-  $('hint').textContent = mode === 'training'
-    ? 'Tab to skip · Esc to quit · ↺ means a repeat of one you were slow on'
-    : 'Esc to quit';
+  $('hint').textContent = mode === 'training' ? 'Tab to skip · Esc to quit' : 'Esc to quit';
   show('game');
   nextQuestion();
   $('answer').focus();
@@ -130,7 +157,7 @@ function nextQuestion() {
   game.q = q;
   game.shownAt = performance.now();
   $('problem').textContent = q.text;
-  $('problem').classList.toggle('repeat', !!q.repeat);
+  $('repeat').hidden = !q.repeat;
   $('answer').value = '';
 }
 
@@ -146,9 +173,10 @@ function finishQuestion(skipped) {
 }
 
 function tick() {
-  const left = Math.max(0, Math.ceil((game.endAt - performance.now()) / 1000));
-  $('time').textContent = left;
-  if (left <= 0) end(true);
+  const leftMs = Math.max(0, game.endAt - performance.now());
+  $('time').textContent = fmtTime(Math.ceil(leftMs / 1000));
+  $('timefill').style.transform = `scaleX(${leftMs / (game.seconds * 1000)})`;
+  if (leftMs <= 0) end(true);
 }
 
 function end(completed) {
@@ -173,37 +201,41 @@ $('answer').addEventListener('keydown', (e) => {
 
 function renderResults() {
   const { mode, score, seconds } = game;
-  $('res-title').textContent = mode === 'final' ? 'Final run complete' : `Training complete (${fmtTime(seconds)})`;
+  $('res-title').textContent = mode === 'final' ? 'Final run' : `Training · ${fmtTime(seconds)}`;
   $('res-score').textContent = score;
 
   if (mode === 'final') {
     const best = Runs.best();
-    $('res-note').textContent = score >= best ? 'New best!' : `Best: ${best}`;
+    $('res-note').textContent = score >= best ? 'Correct answers. A new best.' : `Correct answers. Your best is ${best}.`;
   } else {
-    const perMin = (score / (seconds / 60)).toFixed(1);
-    $('res-note').textContent = `${perMin} correct per minute (≈ ${Math.round(perMin * 2)} on a 120s run) · ${game.skips} skipped`;
+    const perMin = score / (seconds / 60);
+    const skipped = game.skips ? `, ${game.skips} skipped` : '';
+    $('res-note').textContent = `Correct answers. ${perMin.toFixed(1)} per minute, about ${Math.round(perMin * FINAL_SECONDS / 60)} on a ${FINAL_SECONDS}-second run${skipped}.`;
   }
 
   // Per-type breakdown for this session, slowest first.
   const rows = Object.entries(game.times)
-    .map(([b, ts]) => ({ b, n: ts.length, avg: ts.reduce((s, x) => s + x, 0) / ts.length, all: Stats.get(b) }))
+    .map(([b, ts]) => ({ b, n: ts.length, avg: mean(ts), all: Stats.get(b) }))
     .sort((x, y) => y.avg - x.avg);
   const max = rows.length ? rows[0].avg : 1;
+  const hot = rows.length > 3 ? 3 : 0;
 
-  $('res-table').innerHTML = rows.length ? `
+  $('res-table').innerHTML = !rows.length ? '' : `
+    <h2>By question type</h2>
     <table>
-      <tr><th>Question type</th><th>Count</th><th>Avg this session</th><th></th><th>All-time avg</th></tr>
-      ${rows.map((r, i) => `
-        <tr>
-          <td>${bucketLabel(r.b)} ${i < 3 && rows.length > 3 ? '<span class="tag">focus</span>' : ''}</td>
+      <thead><tr><th>Question type</th><th class="num">Answered</th><th class="num">This session</th><th></th><th class="num">All time</th></tr></thead>
+      <tbody>${rows.map((r, i) => `
+        <tr class="${i < hot ? 'hot' : ''}">
+          <td>${bucketLabel(r.b)}${i < hot ? '<span class="tag">Focus</span>' : ''}</td>
           <td class="num">${r.n}</td>
           <td class="num">${fmtSec(r.avg)}</td>
-          <td style="width:30%"><div class="bar" style="width:${(r.avg / max) * 100}%"></div></td>
+          <td class="track"><div style="width:${(r.avg / max) * 100}%"></div></td>
           <td class="num">${r.all ? fmtSec(r.all.ema) : '–'}</td>
-        </tr>`).join('')}
-    </table>` : '';
+        </tr>`).join('')}</tbody>
+    </table>`;
 
   show('results');
+  $('again').focus(); // Enter starts another run
 }
 
 $('start-final').onclick = () => start('final');

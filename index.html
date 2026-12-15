@@ -3,72 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
   <title>Zetamac Trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <!-- Home -->
-    <section id="home" class="screen">
-      <h1>Zetamac Trainer</h1>
-      <p class="sub">Mental math speed practice</p>
+  <!-- Home -->
+  <div id="home" class="screen">
+    <header class="bar">
+      <span class="brand"><span class="mark" aria-hidden="true">÷</span>Zetamac Trainer</span>
+    </header>
 
-      <div class="cards">
-        <div class="card">
-          <h2>Final Run</h2>
-          <p class="muted">120 seconds · + − × ÷ · standard ranges</p>
-          <p id="best" class="muted"></p>
+    <main class="column">
+      <h1>Mental math, against the clock.</h1>
+      <p class="lede">Train your slow spots, then test yourself on the standard 120-second run.</p>
+
+      <div class="modes">
+        <section class="panel mode">
+          <h2>Final run</h2>
+          <div class="figure">2:00</div>
+          <p class="muted">Standard Zetamac settings. + − × ÷, numbers up to 100.</p>
+          <p id="final-recent" class="final-recent"></p>
           <button id="start-final" class="primary">Start final run</button>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="panel mode">
           <h2>Training</h2>
-          <p class="muted">Unlimited questions. Question types you're slow on come up more often.</p>
-
-          <label class="field">
-            Duration: <strong id="dur-label">2:00</strong>
-            <input id="duration" type="range" min="120" max="300" step="30" value="120">
-          </label>
-
-          <div class="field ops">
-            <label><input type="checkbox" value="add" checked> +</label>
-            <label><input type="checkbox" value="sub" checked> −</label>
-            <label><input type="checkbox" value="mul" checked> ×</label>
-            <label><input type="checkbox" value="div" checked> ÷</label>
+          <div id="dur-label" class="figure">2:00</div>
+          <div class="controls">
+            <div id="durations" class="segmented" role="group" aria-label="Training length"></div>
+            <div id="ops" class="ops" role="group" aria-label="Operations">
+              <button type="button" data-op="add" aria-pressed="true" aria-label="Addition">+</button>
+              <button type="button" data-op="sub" aria-pressed="true" aria-label="Subtraction">−</button>
+              <button type="button" data-op="mul" aria-pressed="true" aria-label="Multiplication">×</button>
+              <button type="button" data-op="div" aria-pressed="true" aria-label="Division">÷</button>
+            </div>
           </div>
-
           <button id="start-training" class="primary">Start training</button>
-        </div>
+        </section>
       </div>
 
-      <div id="overall" class="card weak"></div>
-      <div id="weak" class="card weak"></div>
-    </section>
+      <section id="progress" class="progress"></section>
+    </main>
+  </div>
 
-    <!-- Game -->
-    <section id="game" class="screen hidden">
-      <div class="topbar">
-        <span>Score: <strong id="score">0</strong></span>
-        <span id="mode-label" class="muted"></span>
-        <span>Seconds left: <strong id="time">120</strong></span>
-      </div>
-      <div id="problem" class="problem"></div>
-      <input id="answer" class="answer" type="text" inputmode="numeric" autocomplete="off">
-      <p id="hint" class="muted hint"></p>
-    </section>
+  <!-- Game -->
+  <div id="game" class="screen game hidden">
+    <div class="timebar"><div id="timefill"></div></div>
+    <header class="bar">
+      <span id="mode-label" class="muted"></span>
+      <span class="game-stats">
+        <span><strong id="score">0</strong> <span class="muted">correct</span></span>
+        <strong id="time" class="clock">2:00</strong>
+      </span>
+    </header>
+    <div class="stage">
+      <p id="repeat" class="repeat" hidden>Repeat</p>
+      <div id="problem" class="problem" aria-live="polite"></div>
+      <input id="answer" class="answer" type="text" inputmode="numeric" autocomplete="off" aria-label="Your answer">
+    </div>
+    <p id="hint" class="hint"></p>
+  </div>
 
-    <!-- Results -->
-    <section id="results" class="screen hidden">
-      <h2 id="res-title"></h2>
+  <!-- Results -->
+  <div id="results" class="screen hidden">
+    <header class="bar">
+      <span class="brand"><span class="mark" aria-hidden="true">÷</span>Zetamac Trainer</span>
+    </header>
+    <main class="column">
+      <p id="res-title" class="muted res-title"></p>
       <div id="res-score" class="big"></div>
-      <p id="res-note" class="muted"></p>
-      <div id="res-table"></div>
+      <p id="res-note" class="lede"></p>
       <div class="buttons">
         <button id="again" class="primary">Go again</button>
-        <button id="home-btn">Home</button>
+        <button id="home-btn" class="secondary">Home</button>
       </div>
-    </section>
-  </main>
+      <section id="res-table" class="panel"></section>
+    </main>
+  </div>
 
   <script src="questions.js"></script>
   <script src="stats.js"></script>
