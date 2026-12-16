@@ -21,9 +21,12 @@ const Stats = {
     localStorage.setItem(STATS_KEY, JSON.stringify(this.data));
   },
 
-  reset() {
-    this.data = {};
-    localStorage.removeItem(STATS_KEY);
+  reset() { this.replace({}); },
+
+  // Swap in a whole set of stats (used when syncing with an account).
+  replace(data) {
+    this.data = data;
+    localStorage.setItem(STATS_KEY, JSON.stringify(data));
   },
 
   // Slowest buckets you have seen, slowest first.
@@ -47,8 +50,9 @@ const Runs = {
   add(entry) {
     const runs = this.all();
     runs.push({ ...entry, at: Date.now() });
-    localStorage.setItem(RUNS_KEY, JSON.stringify(runs));
+    this.replace(runs);
   },
+  replace(runs) { localStorage.setItem(RUNS_KEY, JSON.stringify(runs)); },
   best(finals = this.final()) { return finals.reduce((m, r) => Math.max(m, r.score), 0); },
 };
 
