@@ -291,7 +291,7 @@ function renderResults() {
   $('res-table').innerHTML = !rows.length ? '' : `
     <h2>By question type</h2>
     <table>
-      <thead><tr><th>Question type</th><th class="num">Answered</th><th class="num">This session</th><th></th><th class="num">All time</th></tr></thead>
+      <thead><tr><th>Question type</th><th class="num">Answered</th><th class="num">This session</th><th class="track"></th><th class="num">All time</th></tr></thead>
       <tbody>${rows.map((r, i) => `
         <tr class="${i < hot ? 'hot' : ''}">
           <td>${bucketLabel(r.b)}${i < hot ? '<span class="tag">Focus</span>' : ''}</td>
