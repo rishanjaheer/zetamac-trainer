@@ -22,8 +22,27 @@ how long you take on each question type and asks the slow ones more often:
 
 Open `index.html` in a browser. No build step.
 
+## Accounts (optional)
+
+Without setup, progress is saved in the browser. To let people sign up with an email and
+password and keep their progress on any device, connect a free [Supabase](https://supabase.com) project:
+
+1. Create a project at supabase.com.
+2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the `progress`
+   table and the rules that let each user see only their own row.
+3. In **Project Settings → API**, copy the Project URL and the `anon` public key into
+   [`config.js`](config.js). Never use the `service_role` key here.
+4. In **Authentication → URL Configuration**, set the Site URL to where the site is hosted
+   (and add `http://localhost:8737` while testing). The confirmation and password reset
+   emails link back there.
+
+When someone signs in, their browser's progress is merged into their account. After that,
+every finished run is saved to it. Signing out clears the browser's copy.
+
 ## Files
 
 - `questions.js`: question generation and question types
 - `stats.js`: saved timing stats and the adaptive picker for training
 - `app.js`: UI and game loop
+- `account.js`: sign-in, sign-up, password reset and syncing progress to Supabase
+- `config.js`: your Supabase project URL and public key
