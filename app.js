@@ -12,9 +12,18 @@ let duration = FINAL_SECONDS;    // chosen training length
 const CHASER_KEY = 'zt-chaser-v1';
 const CHASER_GRACE_MS = 30000; // no restarts in the first 30 seconds
 const chaser = { on: false, target: 50, ...JSON.parse(localStorage.getItem(CHASER_KEY) || '{}') };
-const saveChaser = () => localStorage.setItem(CHASER_KEY, JSON.stringify(chaser));
-$('chaser-toggle').setAttribute('aria-pressed', chaser.on);
-$('chaser-target').value = chaser.target;
+const saveChaser = () => {
+  localStorage.setItem(CHASER_KEY, JSON.stringify(chaser));
+  Account.push();
+};
+// Show the current Chaser settings, after loading them here or from an account.
+function applyChaser(settings) {
+  Object.assign(chaser, settings);
+  localStorage.setItem(CHASER_KEY, JSON.stringify(chaser));
+  $('chaser-toggle').setAttribute('aria-pressed', chaser.on);
+  $('chaser-target').value = chaser.target;
+}
+applyChaser({});
 $('chaser-toggle').onclick = () => {
   chaser.on = !chaser.on;
   $('chaser-toggle').setAttribute('aria-pressed', chaser.on);
@@ -39,7 +48,7 @@ function chaserBehind() {
 }
 
 function show(screen) {
-  for (const id of ['home', 'game', 'results']) $(id).classList.toggle('hidden', id !== screen);
+  for (const id of ['home', 'game', 'results', 'account']) $(id).classList.toggle('hidden', id !== screen);
   window.scrollTo(0, 0);
 }
 
@@ -146,7 +155,7 @@ function renderProgress(finals, trainings) {
   $('progress').innerHTML = html;
   if (slow.length) {
     $('reset').onclick = () => {
-      if (confirm('Clear all saved timing stats? Your run history is kept.')) { Stats.reset(); renderHome(); }
+      if (confirm('Clear all saved timing stats? Your run history is kept.')) { Stats.reset(); Account.push(); renderHome(); }
     };
   }
 }
@@ -247,10 +256,12 @@ function stopTimers() {
 function end(completed) {
   stopTimers();
   $('notice').hidden = true;
-  if (!completed) { renderHome(); return; }
-  if (game.mode === 'final') Runs.add({ mode: 'final', score: game.score });
-  else Runs.add({ mode: 'training', score: game.score, seconds: game.seconds, skips: game.skips, ops: game.ops });
-  renderResults();
+  if (completed) {
+    if (game.mode === 'final') Runs.add({ mode: 'final', score: game.score });
+    else Runs.add({ mode: 'training', score: game.score, seconds: game.seconds, skips: game.skips, ops: game.ops });
+  }
+  Account.push(); // answer times were recorded even if the run was quit
+  if (completed) renderResults(); else renderHome();
 }
 
 $('answer').addEventListener('input', (e) => {

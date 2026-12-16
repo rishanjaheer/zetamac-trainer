@@ -30,7 +30,7 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 .muted { color: var(--muted); }
 h1, h2, h3, p { margin: 0; }
 
@@ -105,6 +105,7 @@ button:focus-visible, .answer:focus-visible { outline: 2px solid var(--accent); 
 
 .link { align-self: flex-start; background: none; padding: 0; color: var(--faint); font-size: 15px; }
 .link:hover { color: var(--text); }
+.bar .link { align-self: center; }
 
 /* Progress */
 .progress { margin-top: clamp(56px, 9vw, 96px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--gap); }
@@ -153,6 +154,24 @@ button:focus-visible, .answer:focus-visible { outline: 2px solid var(--accent); 
 .notice { position: fixed; top: clamp(70px, 10vw, 88px); left: var(--edge); right: var(--edge); text-align: center; color: var(--accent); font-weight: 600; }
 #pace { font-size: 17px; }
 
+/* Account */
+.account { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.account-email { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth { max-width: 520px; }
+.auth-form { display: flex; flex-direction: column; gap: 20px; margin-top: clamp(24px, 4vw, 40px); }
+.field { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 15px; }
+.field input {
+  height: 52px; padding: 0 16px; border: 0; border-radius: 12px;
+  background: var(--ground); color: var(--text); font: 500 17px "Manrope", system-ui, sans-serif;
+}
+.field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.auth-message:empty { display: none; }
+.auth-message { color: var(--text); }
+.auth-message.error { color: #ff8a80; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.auth-links .link { align-self: auto; }
+.auth .panel.muted { margin-top: 32px; }
+
 /* Results */
 .res-title { font-size: 20px; }
 .big { font-size: clamp(96px, 16vw, 180px); line-height: 1; font-weight: 700; letter-spacing: -0.04em; margin-top: 8px; }
@@ -174,6 +193,7 @@ tr.hot td.track div { background: var(--accent); }
   th, td { padding-left: 8px; padding-right: 8px; }
   td.track, th.track { display: none; }
   .score-label { display: none; }
+  .account-email { display: none; }
 }
 /* Short screens (phones in landscape, small laptops): tighten the game vertically. */
 @media (max-height: 520px) {

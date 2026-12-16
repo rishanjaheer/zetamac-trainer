@@ -15,6 +15,11 @@
   <div id="home" class="screen">
     <header class="bar">
       <span class="brand"><span class="mark" aria-hidden="true">÷</span>Zetamac Trainer</span>
+      <span class="account">
+        <span id="account-email" class="muted account-email" hidden></span>
+        <button type="button" id="sign-in" class="secondary small-btn">Sign in</button>
+        <button type="button" id="sign-out" class="link" hidden>Sign out</button>
+      </span>
     </header>
 
     <main class="column">
@@ -95,8 +100,39 @@
     </main>
   </div>
 
+  <!-- Account -->
+  <div id="account" class="screen hidden">
+    <header class="bar">
+      <span class="brand"><span class="mark" aria-hidden="true">÷</span>Zetamac Trainer</span>
+      <button type="button" id="auth-back" class="link">Back</button>
+    </header>
+    <main class="column auth">
+      <h1 id="auth-title">Sign in</h1>
+      <p class="lede">Save your scores and slow spots to your account, and pick up on any device.</p>
+      <form id="auth-form" class="panel auth-form">
+        <label id="auth-email-field" class="field">Email
+          <input id="auth-email" type="email" autocomplete="email">
+        </label>
+        <label id="auth-password-field" class="field">Password
+          <input id="auth-password" type="password" minlength="6">
+        </label>
+        <button id="auth-submit" class="primary" type="submit">Sign in</button>
+        <p id="auth-message" class="auth-message" role="status"></p>
+        <div class="auth-links">
+          <button type="button" id="to-sign-up" class="link">Create an account</button>
+          <button type="button" id="to-forgot" class="link">Forgot password?</button>
+          <button type="button" id="to-sign-in" class="link">Back to sign in</button>
+        </div>
+      </form>
+      <p id="auth-not-configured" class="panel muted" hidden>Accounts aren't switched on yet. Add your Supabase project keys to config.js. Until then, progress is saved in this browser.</p>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="questions.js"></script>
   <script src="stats.js"></script>
   <script src="app.js"></script>
+  <script src="account.js"></script>
 </body>
 </html>
