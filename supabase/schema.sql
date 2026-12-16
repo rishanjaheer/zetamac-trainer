@@ -9,6 +9,10 @@ create table if not exists public.progress (
   updated_at timestamptz not null default now()
 );
 
+-- Signed-in users may use the table at all (newer Supabase projects don't grant this by default).
+-- Signed-out visitors get nothing. The policies below then limit each user to their own row.
+grant select, insert, update on public.progress to authenticated;
+
 -- Row level security: each signed-in user can only read and write their own row.
 alter table public.progress enable row level security;
 
